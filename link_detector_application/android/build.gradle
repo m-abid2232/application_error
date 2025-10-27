@@ -1,0 +1,50 @@
+buildscript {
+    ext {
+        agp_version = '8.1.0'
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:$agp_version"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    
+    afterEvaluate { project ->
+        if (project.hasProperty('android')) {
+            android {
+                namespace = project.getName().replace(':', '.')
+            }
+        }
+    }
+}
+
+// Ensure Kotlin JVM target is aligned across all modules (fixes mismatched JVM targets in plugins)
+subprojects {
+    afterEvaluate { proj ->
+        if (proj.plugins.hasPlugin('kotlin-android')) {
+            proj.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).all { ktTask ->
+                kotlinOptions.jvmTarget = '1.8'
+            }
+        }
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
